@@ -1,4 +1,4 @@
-package Objects;
+package clinic.model;
 
 public class Patient extends Person {
     private int age;

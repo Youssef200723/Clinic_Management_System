@@ -1,7 +1,7 @@
-package Objects;
+package clinic.model;
 
 public enum Status {
-    BOOKED("Booked"),CHECKED_IN("Checked"),IN_CONSULTATION("In consultation"),COMPLETED("Completed"),SKIPPED("Skipped");
+    BOOKED("Booked"), CHECKED_IN("checked"), IN_CONSULTATION("In consultation"), COMPLETED("Completed"), CANCELLED("Cancelled"), SKIPPED("Skipped");
 
     private final String status;
 

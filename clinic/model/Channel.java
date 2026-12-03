@@ -1,4 +1,4 @@
-package Objects;
+package clinic.model;
 
 public enum Channel {
     PHONE("Phone"),
