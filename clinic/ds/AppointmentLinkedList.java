@@ -123,7 +123,7 @@ public class AppointmentLinkedList {
             @Override
             public Appointment next() {
                 if (!hasNext()) {
-                    throw new RuntimeException("no more elements")
+                    throw new RuntimeException("no more elements");
                 }
                 Appointment value = current.data;
                 current = current.next;

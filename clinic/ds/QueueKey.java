@@ -1,24 +1,24 @@
 package clinic.ds;
-
+import java.time.LocalDate;
 /**
  * Key identifying one doctor's queue on one day (date + doctorId).
  * Used as a key in ClinicMap, so equals and hashCode must agree.
  */
 public class QueueKey {
-    private final String date;   // e.g. "2026-12-08"
+    private final LocalDate date;   // e.g. "2026-12-08"
     private final int doctorId;
 
     /**
      * @param date date string
      * @param doctorId doctor id
      */
-    public QueueKey(String date, int doctorId) {
+    public QueueKey(LocalDate date, int doctorId) {
         this.date = date;
         this.doctorId = doctorId;
     }
 
     /** @return the date. */
-    public String getDate() { return date; }
+    public LocalDate getDate() { return date; }
 
     /** @return the doctor id. */
     public int getDoctorId() { return doctorId; }

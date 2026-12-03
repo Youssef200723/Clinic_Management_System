@@ -49,7 +49,7 @@ public class Sorter {
         AppointmentLinkedList.Node j = right;
 
         while (i != null && j != null) {
-            if (i.data.getPaymentTime() <= j.data.getPaymentTime()) {
+            if ((!i.data.getPaymentTime().isAfter(j.data.getPaymentTime()))){
                 temp.add(i.data);
                 i = i.next;
             } else {

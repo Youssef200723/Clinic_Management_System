@@ -2,82 +2,73 @@ package clinic.model;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 
-/** A patient's booking with a doctor on a day. Date only, no time (see T2). */
+/** موعد كشف. */
 public class Appointment {
+    public static final String BOOKED = "BOOKED";
+    public static final String PAID = "PAID";
+    public static final String DONE = "DONE";
+    public static final String CANCELLED = "CANCELLED";
 
-    public static final int UNASSIGNED = -1;
+    /** رقم الموعد. */
+    private int id;
+    /** رقم المريض. */
+    private int patientId;
+    /** رقم الدكتور. */
+    private int doctorId;
+    /** يوم الموعد (yyyy-MM-dd). */
+    private LocalDate date;
+    /** ميعاد الخانة (HH:mm). */
+    private LocalTime time;
+    /** لحظة الدفع بالدقيقة، null لو لسه مدفعش. */
+    private LocalDateTime paymentTime;
+    /** رقم الدور، 0 لو لسه متصدرش. */
+    private int token;
+    /** الحالة: واحدة من الثوابت فوق. */
+    private String status = BOOKED;
 
-    private int appointmentId = UNASSIGNED;
-    private final int patientId;
-    private final int doctorId;
-    private final LocalDate date;
-    private final Channel channel;
-    private Status status = Status.BOOKED;
-    private Integer queueNumber;          // set at check-in only
-    private LocalDateTime checkInTime;
-    private LocalDateTime consultStart;
-    private LocalDateTime consultEnd;
+    public Appointment() { }
 
-    public Appointment(int patientId, int doctorId, LocalDate date, Channel channel) {
+    public Appointment(int id, int patientId, int doctorId, LocalDate date, LocalTime time) {
+        this.id = id;
         this.patientId = patientId;
         this.doctorId = doctorId;
         this.date = date;
-        this.channel = channel;
+        setTime(time);
     }
 
-    public void assignId(int generatedId) {
-        if (appointmentId != UNASSIGNED) {
-            throw new IllegalStateException("Id already assigned");
-        }
-        this.appointmentId = generatedId;
-    }
-
-    /** Called after check-in AND payment are both done (D24). */
-    public void checkIn(int number, LocalDateTime now) {
-        this.queueNumber = number;
-        this.checkInTime = now;
-        this.status = Status.CHECKED_IN;
-    }
-
-    public void startConsultation(LocalDateTime now) {
-        this.consultStart = now;
-        this.status = Status.IN_CONSULTATION;
-    }
-
-    public void finishConsultation(LocalDateTime now) {
-        this.consultEnd = now;
-        this.status = Status.COMPLETED;
-    }
-
-    public void markSkipped() {
-        this.status = Status.SKIPPED;
-    }
-
-    /** Frees the slot in the doctor's daily capacity. */
-    public void cancel() {
-        this.status = Status.CANCELLED;
-    }
-
-    /** Still counts against the daily capacity. */
-    public boolean isActive() {
-        return status != Status.CANCELLED;
-    }
-
-    public int getAppointmentId() { return appointmentId; }
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
     public int getPatientId() { return patientId; }
+    public void setPatientId(int patientId) { this.patientId = patientId; }
     public int getDoctorId() { return doctorId; }
+    public void setDoctorId(int doctorId) { this.doctorId = doctorId; }
     public LocalDate getDate() { return date; }
-    public Channel getChannel() { return channel; }
-    public Status getStatus() { return status; }
-    public Integer getQueueNumber() { return queueNumber; }
-    public LocalDateTime getCheckInTime() { return checkInTime; }
-    public LocalDateTime getConsultStart() { return consultStart; }
-    public LocalDateTime getConsultEnd() { return consultEnd; }
+    public void setDate(LocalDate date) { this.date = date; }
+    public LocalTime getTime() { return time; }
+    public void setTime(LocalTime time) { this.time = time == null ? null : time.truncatedTo(ChronoUnit.MINUTES); }
+    public LocalDateTime getPaymentTime() { return paymentTime; }
+    public void setPaymentTime(LocalDateTime t) { this.paymentTime = t == null ? null : t.truncatedTo(ChronoUnit.MINUTES); }
+    public int getToken() { return token; }
+    public void setToken(int token) { this.token = token; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        return id == ((Appointment) o).id;
+    }
+
+    @Override
+    public int hashCode() { return Integer.hashCode(id); }
 
     @Override
     public String toString() {
-        return "Appointment{id=" + appointmentId + ", patient=" + patientId + ", doctor=" + doctorId
-                + ", date=" + date + ", " + status + "}";
+        return "Appointment#" + id + " patient=" + patientId + " doctor=" + doctorId + " " + date + " " + time
+                + " token=" + token + " " + status;
     }
 }

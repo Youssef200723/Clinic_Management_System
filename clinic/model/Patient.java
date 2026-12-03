@@ -1,30 +1,26 @@
 package clinic.model;
 
+import clinic.ds.AppointmentLinkedList;
+import java.time.LocalDate;
+
+/** مريض. */
 public class Patient extends Person {
+    /** تاريخ الميلاد (yyyy-MM-dd). */
     private int age;
-    private String contactDetails;
+    /** تاريخ المريض: مواعيده السابقة والجاية، في LinkedList بتاعتك. */
+    private AppointmentLinkedList history = new AppointmentLinkedList();
 
-    // Constructor for new Patient (DB will generate ID)
-    public Patient(String name, String phone, int age, String contactDetails) {
-        super(name, phone);
-        this.age = age;
-        this.contactDetails = contactDetails;
-    }
+    public Patient() { super(); }
 
-    // Constructor for existing Patient from DB
-    public Patient(int id, String name, String phone, int age, String contactDetails) {
-        super(id, name, phone);
-        this.age = age;
-        this.contactDetails = contactDetails;
+    public Patient(int id, String name, int birthDate) {
+        super(id, name);
+        this.age = birthDate;
     }
 
     public int getAge() { return age; }
     public void setAge(int age) { this.age = age; }
+    public AppointmentLinkedList getHistory() { return history; }
 
-    public String getContactDetails() { return contactDetails; }
-
-    public void updateContact(String phone, String details) {
-        setPhone(phone);
-        this.contactDetails = details;
-    }
+    @Override
+    public String toString() { return "Patient#" + getId() + " " + getName() + " (" + age + ")"; }
 }

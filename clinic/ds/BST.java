@@ -1,6 +1,6 @@
 package clinic.ds;
 
-import model.Person;
+import clinic.model.Person;
 
 /**
  * Binary search tree keyed by Person id. Assumes Person has int getId().
@@ -143,13 +143,13 @@ public class BST<T extends Person> {
     }
 
 
-    public ds.DynamicArray<T> inorder() {
-        ds.DynamicArray<T> result = new ds.DynamicArray<>();
+    public DynamicArray<T> inorder() {
+        DynamicArray<T> result = new DynamicArray<>();
         inorderRec(root, result);
         return result;
     }
 
-    private void inorderRec(Node<T> node, ds.DynamicArray<T> out) {
+    private void inorderRec(Node<T> node, DynamicArray<T> out) {
         if (node == null) return;
 
         inorderRec(node.left, out);
