@@ -46,6 +46,19 @@ public class QueueDS<T> {
         return value;
     }
 
+    public boolean remove(T value) {
+        Node<T> prev = null;
+        for (Node<T> cur = front; cur != null; prev = cur, cur = cur.next) {
+            if (cur.data == value) {
+                if (prev == null) front = cur.next;
+                else prev.next = cur.next;
+                if (cur == rear) rear = prev;
+                size--;
+                return true;
+            }
+        }
+        return false;
+    }
 
     public T peek() {
         if (isEmpty()) {
@@ -62,5 +75,20 @@ public class QueueDS<T> {
     /** @return number of elements. */
     public int size() {
         return size;
+    }
+
+    /** Puts a value right after the front element (walk-in jumps the line). */
+    public void insertAfterFirst(T value) {
+        if (isEmpty()) {
+            enqueue(value);
+            return;
+        }
+        Node<T> node = new Node<>(value);
+        node.next = front.next;
+        front.next = node;
+        if (rear == front) {
+            rear = node;
+        }
+        size++;
     }
 }

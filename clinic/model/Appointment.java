@@ -5,70 +5,102 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 
-/** موعد كشف. */
 public class Appointment {
-    public static final String BOOKED = "BOOKED";
-    public static final String PAID = "PAID";
-    public static final String DONE = "DONE";
-    public static final String CANCELLED = "CANCELLED";
-
-    /** رقم الموعد. */
-    private int id;
-    /** رقم المريض. */
-    private int patientId;
-    /** رقم الدكتور. */
+    private int appointmentId;     // 0 = لسه ما اتحفظش
     private int doctorId;
-    /** يوم الموعد (yyyy-MM-dd). */
+    private int patientId;
     private LocalDate date;
-    /** ميعاد الخانة (HH:mm). */
-    private LocalTime time;
-    /** لحظة الدفع بالدقيقة، null لو لسه مدفعش. */
-    private LocalDateTime paymentTime;
-    /** رقم الدور، 0 لو لسه متصدرش. */
-    private int token;
-    /** الحالة: واحدة من الثوابت فوق. */
-    private String status = BOOKED;
+    private LocalTime time;        // ميعاد الحجز
+    private Channel channel;
+    private Status status;
+    private int queueNumber;       // 0 = لسه مفيش رقم
+    private int queuePosition;     // 0 = لسه مدخلش الطابور
+    private LocalDateTime checkInTime;
+    private LocalDateTime consultStart;
+    private LocalDateTime consultEnd;
+    private LocalDateTime cancelledAt;
 
-    public Appointment() { }
-
-    public Appointment(int id, int patientId, int doctorId, LocalDate date, LocalTime time) {
-        this.id = id;
+    public Appointment(int patientId, int doctorId, LocalDate date, LocalTime time, Channel channel) {
+        if (date == null || time == null || channel == null) {
+            throw new IllegalArgumentException("date, time and channel are required");
+        }
         this.patientId = patientId;
         this.doctorId = doctorId;
         this.date = date;
-        setTime(time);
+        this.time = toMinute(time);
+        this.channel = channel;
+        this.status = Status.BOOKED;
     }
 
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
-    public int getPatientId() { return patientId; }
-    public void setPatientId(int patientId) { this.patientId = patientId; }
+    public static LocalTime toMinute(LocalTime t) { return t.truncatedTo(ChronoUnit.MINUTES); }
+
+    public int getAppointmentId() { return appointmentId; }
+    public void setAppointmentId(int id) { this.appointmentId = id; }
     public int getDoctorId() { return doctorId; }
     public void setDoctorId(int doctorId) { this.doctorId = doctorId; }
+    public int getPatientId() { return patientId; }
+    public void setPatientId(int patientId) { this.patientId = patientId; }
     public LocalDate getDate() { return date; }
     public void setDate(LocalDate date) { this.date = date; }
     public LocalTime getTime() { return time; }
-    public void setTime(LocalTime time) { this.time = time == null ? null : time.truncatedTo(ChronoUnit.MINUTES); }
-    public LocalDateTime getPaymentTime() { return paymentTime; }
-    public void setPaymentTime(LocalDateTime t) { this.paymentTime = t == null ? null : t.truncatedTo(ChronoUnit.MINUTES); }
-    public int getToken() { return token; }
-    public void setToken(int token) { this.token = token; }
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public void setTime(LocalTime time) { this.time = toMinute(time); }
+    public Channel getChannel() { return channel; }
+    public void setChannel(Channel channel) { this.channel = channel; }
+    public Status getStatus() { return status; }
+    public void setStatus(Status status) { this.status = status; }   // للتحميل من الداتابيز بس
+    public int getQueueNumber() { return queueNumber; }
+    public void setQueueNumber(int queueNumber) { this.queueNumber = queueNumber; }
+    public int getQueuePosition() { return queuePosition; }
+    public void setQueuePosition(int queuePosition) { this.queuePosition = queuePosition; }
+    public LocalDateTime getCheckInTime() { return checkInTime; }
+    public void setCheckInTime(LocalDateTime t) { this.checkInTime = trunc(t); }
+    public LocalDateTime getConsultStart() { return consultStart; }
+    public void setConsultStart(LocalDateTime t) { this.consultStart = trunc(t); }
+    public LocalDateTime getConsultEnd() { return consultEnd; }
+    public void setConsultEnd(LocalDateTime t) { this.consultEnd = trunc(t); }
+    public LocalDateTime getCancelledAt() { return cancelledAt; }
+    public void setCancelledAt(LocalDateTime t) { this.cancelledAt = trunc(t); }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        return id == ((Appointment) o).id;
+    private static LocalDateTime trunc(LocalDateTime t) {
+        return t == null ? null : t.truncatedTo(ChronoUnit.MINUTES);
     }
 
-    @Override
-    public int hashCode() { return Integer.hashCode(id); }
-
-    @Override
-    public String toString() {
-        return "Appointment#" + id + " patient=" + patientId + " doctor=" + doctorId + " " + date + " " + time
-                + " token=" + token + " " + status;
+    private void require(boolean ok, String what) {
+        if (!ok) throw new IllegalStateException(what + " (status=" + status + ")");
     }
+
+    /** BOOKED أو SKIPPED -> CHECKED_IN. وقت أول حضور بيفضل محفوظ. */
+    public void checkIn(int number, LocalDateTime now) {
+        require(status == Status.BOOKED || status == Status.SKIPPED, "checkIn not allowed");
+        this.status = Status.CHECKED_IN;
+        this.queueNumber = number;
+        if (this.checkInTime == null) this.checkInTime = trunc(now);
+    }
+
+    public void startConsultation(LocalDateTime now) {
+        require(status == Status.CHECKED_IN, "startConsultation not allowed");
+        this.status = Status.IN_CONSULTATION;
+        this.consultStart = trunc(now);
+    }
+
+    public void finishConsultation(LocalDateTime now) {
+        require(status == Status.IN_CONSULTATION, "finishConsultation not allowed");
+        this.status = Status.COMPLETED;
+        this.consultEnd = trunc(now);
+    }
+
+    public void skip() {
+        require(status == Status.CHECKED_IN, "skip not allowed");
+        this.status = Status.SKIPPED;
+    }
+
+    /** قبل بداية الكشف -> CANCELLED مع تسجيل وقت الإلغاء. */
+    public void cancel(LocalDateTime now) {
+        require(status == Status.BOOKED || status == Status.CHECKED_IN || status == Status.SKIPPED,
+                "cancel not allowed");
+        this.status = Status.CANCELLED;
+        this.cancelledAt = trunc(now);
+    }
+
+    public boolean isActive() { return status != Status.CANCELLED; }
 }

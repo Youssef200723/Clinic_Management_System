@@ -2,58 +2,40 @@ package clinic.model;
 
 import java.time.LocalDate;
 
-/** طلب إجازة لموظف. */
 public class LeaveRequest {
-    public static final String PENDING = "PENDING";
-    public static final String APPROVED = "APPROVED";
-    public static final String REJECTED = "REJECTED";
-
-    /** رقم الطلب. */
-    private int id;
-    /** رقم الموظف. */
     private int employeeId;
-    /** أول يوم إجازة. */
     private LocalDate fromDate;
-    /** آخر يوم إجازة. */
     private LocalDate toDate;
-    /** السبب. */
-    private String reason;
-    /** الحالة. */
-    private String status = PENDING;
-
-    public LeaveRequest() { }
-
-    public LeaveRequest(int id, int employeeId, LocalDate fromDate, LocalDate toDate, String reason) {
-        this.id = id;
+    private int approvedBy;      // 0 = لسه ما اتوافقش
+    private boolean approved;
+    private int leaveId;
+    public LeaveRequest(int employeeId, LocalDate fromDate, LocalDate toDate) {
         this.employeeId = employeeId;
         this.fromDate = fromDate;
         this.toDate = toDate;
-        this.reason = reason;
+        if (toDate.isBefore(fromDate)) throw new IllegalArgumentException("toDate before fromDate");
     }
 
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
     public int getEmployeeId() { return employeeId; }
-    public void setEmployeeId(int e) { this.employeeId = e; }
+    public void setEmployeeId(int employeeId) { this.employeeId = employeeId; }
     public LocalDate getFromDate() { return fromDate; }
-    public void setFromDate(LocalDate d) { this.fromDate = d; }
+    public void setFromDate(LocalDate fromDate) { this.fromDate = fromDate; }
     public LocalDate getToDate() { return toDate; }
-    public void setToDate(LocalDate d) { this.toDate = d; }
-    public String getReason() { return reason; }
-    public void setReason(String reason) { this.reason = reason; }
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        return id == ((LeaveRequest) o).id;
+    public void setToDate(LocalDate toDate) { this.toDate = toDate; }
+    public int getApprovedBy() { return approvedBy; }
+    public void setApprovedBy(int approvedBy) { this.approvedBy = approvedBy; }
+    public boolean isApproved() { return approved; }
+    public void setApproved(boolean approved) { this.approved = approved; }
+    public int getLeaveId() { return leaveId; }
+    public void setLeaveId(int leaveId) { this.leaveId = leaveId; }
+    /** يسجل موافقة المدير. */
+    public void approve(int ownerId) {
+        this.approvedBy = ownerId;
+        this.approved = true;
     }
 
-    @Override
-    public int hashCode() { return Integer.hashCode(id); }
-
-    @Override
-    public String toString() { return "Leave#" + id + " emp=" + employeeId + " " + fromDate + ".." + toDate + " " + status; }
+    /** اليوم ضمن إجازة موافق عليها (الحدين شاملين). */
+    public boolean covers(LocalDate date) {
+        return approved && !date.isBefore(fromDate) && !date.isAfter(toDate);
+    }
 }

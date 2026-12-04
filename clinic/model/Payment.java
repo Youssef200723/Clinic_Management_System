@@ -1,62 +1,48 @@
 package clinic.model;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 
-/** دفع خاص بموعد. */
 public class Payment {
-    public static final String CASH = "CASH";
-    public static final String CARD = "CARD";
-    public static final String ONLINE = "ONLINE";
-    public static final String PAID = "PAID";
-    public static final String REFUNDED = "REFUNDED";
-
-    /** رقم الدفع. */
-    private int id;
-    /** رقم الموعد. */
+    private int paymentId;
     private int appointmentId;
-    /** المبلغ. */
-    private double amount;
-    /** وقت الدفع بالدقيقة. */
-    private LocalDateTime paymentTime;
-    /** الطريقة: CASH / CARD / ONLINE. */
-    private String method;
-    /** الحالة: PAID / REFUNDED. */
-    private String status = PAID;
+    private BigDecimal amount;
+    private PaymentType type;
+    private LocalDateTime at;
+    private int byEmployee;
+    private String note;
 
-    public Payment() { }
-
-    public Payment(int id, int appointmentId, double amount, LocalDateTime paymentTime, String method) {
-        this.id = id;
+    public Payment(int appointmentId, BigDecimal amount, PaymentType type,
+                   LocalDateTime at, int byEmployee, String note) {
         this.appointmentId = appointmentId;
         this.amount = amount;
-        setPaymentTime(paymentTime);
-        this.method = method;
+        this.type = type;
+        this.at = at == null ? null : at.truncatedTo(ChronoUnit.MINUTES);
+        this.byEmployee = byEmployee;
+        this.note = note;
     }
 
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
+    public int getPaymentId() { return paymentId; }
+    public void setPaymentId(int paymentId) { this.paymentId = paymentId; }
     public int getAppointmentId() { return appointmentId; }
-    public void setAppointmentId(int a) { this.appointmentId = a; }
-    public double getAmount() { return amount; }
-    public void setAmount(double amount) { this.amount = amount; }
-    public LocalDateTime getPaymentTime() { return paymentTime; }
-    public void setPaymentTime(LocalDateTime t) { this.paymentTime = t == null ? null : t.truncatedTo(ChronoUnit.MINUTES); }
-    public String getMethod() { return method; }
-    public void setMethod(String method) { this.method = method; }
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public void setAppointmentId(int appointmentId) { this.appointmentId = appointmentId; }
+    public BigDecimal getAmount() { return amount; }
+    public void setAmount(BigDecimal amount) { this.amount = amount; }
+    public PaymentType getType() { return type; }
+    public void setType(PaymentType type) { this.type = type; }
+    public LocalDateTime getAt() { return at; }
+    public void setAt(LocalDateTime at) { this.at = at == null ? null : at.truncatedTo(ChronoUnit.MINUTES); }
+    public int getByEmployee() { return byEmployee; }
+    public void setByEmployee(int byEmployee) { this.byEmployee = byEmployee; }
+    public String getNote() { return note; }
+    public void setNote(String note) { this.note = note; }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        return id == ((Payment) o).id;
+    /** بترجع حركة REFUND جديدة، وحركة REFUND_DUE بتفضل زي ما هي. */
+    public Payment markRefunded(LocalDateTime now, int employeeId) {
+        if (type != PaymentType.REFUND_DUE) {
+            throw new IllegalStateException("markRefunded needs REFUND_DUE (type=" + type + ")");
+        }
+        return new Payment(appointmentId, amount, PaymentType.REFUND, now, employeeId, note);
     }
-
-    @Override
-    public int hashCode() { return Integer.hashCode(id); }
-
-    @Override
-    public String toString() { return "Payment#" + id + " appt=" + appointmentId + " " + amount + " " + method + " " + status; }
 }

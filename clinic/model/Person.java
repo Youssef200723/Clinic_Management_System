@@ -1,40 +1,21 @@
 package clinic.model;
 
-/** شخص في النظام: الأب لكل من Patient و Employee. */
-public class Person {
-    /** رقم تعريف فريد. */
-    private int id;
-    /** الاسم الكامل. */
+/** الكلاس الأب المجرد. الـ id بتولده SQLite، فمش في الـ constructor. */
+public abstract class Person {
+    private int id;          // 0 = لسه ما اتحفظش في الداتا بيز
     private String name;
-    /** رقم الموبايل. */
     private String phone;
 
-    /** constructor فاضي (لازم عشان TestPerson تعمل extends). */
-    public Person() { }
-
-    /** @param id الرقم @param name الاسم */
-    public Person(int id, String name) {
-        this.id = id;
+    public Person(String name, String phone) {
         this.name = name;
+        this.phone = phone;
     }
 
     public int getId() { return id; }
+    /** بتتنادى مرة واحدة من الـ Repository بعد ما SQLite تولد الـ id (D22). مش مرسومة في الرسمة لكن لازم. */
     public void setId(int id) { this.id = id; }
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        return id == ((Person) o).id;
-    }
-
-    @Override
-    public int hashCode() { return Integer.hashCode(id); }
-
-    @Override
-    public String toString() { return getClass().getSimpleName() + "#" + id + " " + name; }
 }

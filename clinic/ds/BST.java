@@ -2,174 +2,118 @@ package clinic.ds;
 
 import clinic.model.Person;
 
-/**
- * Binary search tree keyed by Person id. Assumes Person has int getId().
- * @param <T> a Person subtype (e.g. Patient)
- */
+/** AVL tree (self-balancing BST) keyed by Person id. */
 public class BST<T extends Person> {
 
     private static class Node<T> {
         T data;
         Node<T> left, right;
+        int height = 1;
         Node(T data) { this.data = data; }
     }
 
     private Node<T> root;
     private int size;
 
-    /** Creates an empty tree. */
-    public BST() {
-        root = null;
-        size = 0;
-    }
-
-    /**
-     * Inserts a person. Reject duplicate ids (return false).
-     * @param value person
-     * @return true if inserted
-     */
+    /** يرفض null، و id مش متولد (<= 0)، و id مكرر. */
     public boolean insert(T value) {
-        if (value == null) return false;
-
-        boolean[] inserted = { false };
-        root = insertRec(root, value, inserted);
-
-        if (inserted[0]) {
-            size++;
-        }
-        return inserted[0];
+        if (value == null || value.getId() <= 0 || search(value.getId()) != null) return false;
+        root = insertRec(root, value);
+        size++;
+        return true;
     }
 
-    private Node<T> insertRec(Node<T> node, T value, boolean[] inserted) {
-        if (node == null) {
-            inserted[0] = true;
-            return new Node<>(value);
-        }
-
-        int cmp = Integer.compare(value.getId(), node.data.getId());
-
-        if (cmp < 0) {
-            node.left = insertRec(node.left, value, inserted);
-        } else if (cmp > 0) {
-            node.right = insertRec(node.right, value, inserted);
-        } else {
-            // duplicate id
-            inserted[0] = false;
-        }
-
-        return node;
+    private Node<T> insertRec(Node<T> node, T value) {
+        if (node == null) return new Node<>(value);
+        if (value.getId() < node.data.getId()) node.left = insertRec(node.left, value);
+        else node.right = insertRec(node.right, value);
+        return balance(node);
     }
 
-    /**
-     * @param id person id
-     * @return the person or null
-     */
     public T search(int id) {
         Node<T> current = root;
-
         while (current != null) {
             int cmp = Integer.compare(id, current.data.getId());
-
-            if (cmp == 0) {
-                return current.data;
-            } else if (cmp < 0) {
-                current = current.left;
-            } else {
-                current = current.right;
-            }
+            if (cmp == 0) return current.data;
+            current = cmp < 0 ? current.left : current.right;
         }
-
         return null;
     }
 
-    /**
-     * Deletes the person with this id.
-     * @param id person id
-     * @return true if removed
-     */
     public boolean delete(int id) {
-        boolean[] removed = { false };
-        root = deleteRec(root, id, removed);
-
-        if (removed[0]) {
-            size--;
-        }
-        return removed[0];
+        if (search(id) == null) return false;
+        root = deleteRec(root, id);
+        size--;
+        return true;
     }
 
-    private Node<T> deleteRec(Node<T> node, int id, boolean[] removed) {
-        if (node == null) {
-            return null;
-        }
-
+    private Node<T> deleteRec(Node<T> node, int id) {
         int cmp = Integer.compare(id, node.data.getId());
-
-        if (cmp < 0) {
-            node.left = deleteRec(node.left, id, removed);
-            return node;
-        } else if (cmp > 0) {
-            node.right = deleteRec(node.right, id, removed);
-            return node;
+        if (cmp < 0) node.left = deleteRec(node.left, id);
+        else if (cmp > 0) node.right = deleteRec(node.right, id);
+        else {
+            if (node.left == null) return node.right;
+            if (node.right == null) return node.left;
+            Node<T> successor = node.right;
+            while (successor.left != null) successor = successor.left;
+            node.data = successor.data;
+            node.right = deleteRec(node.right, successor.data.getId());
         }
-
-        // Found the node to delete
-        removed[0] = true;
-
-        // Case 1 & 2: no child or one child
-        if (node.left == null) {
-            return node.right;
-        }
-        if (node.right == null) {
-            return node.left;
-        }
-
-        // Case 3: two children
-        Node<T> successor = minNode(node.right);
-
-        // Copy successor data into current node
-        node.data = successor.data;
-
-        // Delete the successor from the right subtree
-        node.right = deleteRec(node.right, successor.data.getId(), removed);
-
-        return node;
+        return balance(node);
     }
 
-    private Node<T> minNode(Node<T> node) {
-        while (node.left != null) {
-            node = node.left;
-        }
-        return node;
+    // ---------- AVL ----------
+    private int h(Node<T> n) { return n == null ? 0 : n.height; }
+
+    private void update(Node<T> n) { n.height = 1 + Math.max(h(n.left), h(n.right)); }
+
+    private Node<T> rotateRight(Node<T> n) {
+        Node<T> l = n.left;
+        n.left = l.right;
+        l.right = n;
+        update(n);
+        update(l);
+        return l;
     }
 
+    private Node<T> rotateLeft(Node<T> n) {
+        Node<T> r = n.right;
+        n.right = r.left;
+        r.left = n;
+        update(n);
+        update(r);
+        return r;
+    }
 
-    public DynamicArray<T> inorder() {
+    private Node<T> balance(Node<T> n) {
+        update(n);
+        int diff = h(n.left) - h(n.right);
+        if (diff > 1) {                                  // تقيلة شمال
+            if (h(n.left.left) < h(n.left.right)) n.left = rotateLeft(n.left);   // Left-Right
+            return rotateRight(n);
+        }
+        if (diff < -1) {                                 // تقيلة يمين
+            if (h(n.right.right) < h(n.right.left)) n.right = rotateRight(n.right); // Right-Left
+            return rotateLeft(n);
+        }
+        return n;
+    }
+
+    /** كل العناصر مرتبة بالـ id. */
+    public DynamicArray<T> inOrder() {
         DynamicArray<T> result = new DynamicArray<>();
-        inorderRec(root, result);
+        inOrderRec(root, result);
         return result;
     }
 
-    private void inorderRec(Node<T> node, DynamicArray<T> out) {
+    private void inOrderRec(Node<T> node, DynamicArray<T> out) {
         if (node == null) return;
-
-        inorderRec(node.left, out);
+        inOrderRec(node.left, out);
         out.add(node.data);
-        inorderRec(node.right, out);
+        inOrderRec(node.right, out);
     }
 
+    public int height() { return h(root); }
 
-    public int height() {
-        return heightRec(root);
-    }
-
-    private int heightRec(Node<T> node) {
-        if (node == null) return 0;
-
-        return 1 + Math.max(heightRec(node.left), heightRec(node.right));
-    }
-
-
-    public int size() {
-        return size;
-    }
+    public int size() { return size; }
 }

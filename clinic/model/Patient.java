@@ -1,26 +1,24 @@
 package clinic.model;
 
-import clinic.ds.AppointmentLinkedList;
-import java.time.LocalDate;
-
-/** مريض. */
 public class Patient extends Person {
-    /** تاريخ الميلاد (yyyy-MM-dd). */
     private int age;
-    /** تاريخ المريض: مواعيده السابقة والجاية، في LinkedList بتاعتك. */
-    private AppointmentLinkedList history = new AppointmentLinkedList();
+    private String contactDetails;
+    private boolean active = true;
 
-    public Patient() { super(); }
-
-    public Patient(int id, String name, int birthDate) {
-        super(id, name);
-        this.age = birthDate;
+    public Patient(String name, String phone, int age, String contactDetails) {
+        super(name, phone);
+        this.age = age;
+        this.contactDetails = contactDetails;
     }
 
     public int getAge() { return age; }
     public void setAge(int age) { this.age = age; }
-    public AppointmentLinkedList getHistory() { return history; }
-
-    @Override
-    public String toString() { return "Patient#" + getId() + " " + getName() + " (" + age + ")"; }
+    public String getContactDetails() { return contactDetails; }
+    public void setContactDetails(String contactDetails) { this.contactDetails = contactDetails; }
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
+    /** تعدل بيانات التواصل فقط (الرسمة: updateContact(details)). */
+    public void updateContact(String details) {
+        this.contactDetails = details;
+    }
 }

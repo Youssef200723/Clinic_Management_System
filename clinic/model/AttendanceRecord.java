@@ -1,58 +1,63 @@
 package clinic.model;
 
-import java.time.LocalDate;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 
-/** حضور وانصراف موظف في يوم. */
 public class AttendanceRecord {
-    /** رقم السجل. */
-    private int id;
-    /** رقم الموظف. */
+    private int recordId;               // 0 = لسه ما اتحفظش
     private int employeeId;
-    /** اليوم. */
-    private LocalDate date;
-    /** وقت الحضور (HH:mm). */
-    private LocalTime checkIn;
-    /** وقت الانصراف (HH:mm)، null لو لسه. */
-    private LocalTime checkOut;
+    private LocalDateTime loginTime;
+    private LocalDateTime logoutTime;   // null لو السجل مفتوح
+    private int shiftHours;
+    private int lateMinutes;
+    private AttendanceStatus status;
 
-    public AttendanceRecord() { }
-
-    public AttendanceRecord(int id, int employeeId, LocalDate date, LocalTime checkIn) {
-        this.id = id;
+    public AttendanceRecord(int employeeId, LocalDateTime loginTime, int shiftHours) {
         this.employeeId = employeeId;
-        this.date = date;
-        setCheckIn(checkIn);
+        this.loginTime = loginTime.truncatedTo(ChronoUnit.MINUTES);
+        this.shiftHours = shiftHours;
+        this.status = AttendanceStatus.OPEN;
     }
 
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
+    public int getRecordId() { return recordId; }
+    public void setRecordId(int recordId) { this.recordId = recordId; }
     public int getEmployeeId() { return employeeId; }
-    public void setEmployeeId(int e) { this.employeeId = e; }
-    public LocalDate getDate() { return date; }
-    public void setDate(LocalDate date) { this.date = date; }
-    public LocalTime getCheckIn() { return checkIn; }
-    public void setCheckIn(LocalTime t) { this.checkIn = t == null ? null : t.truncatedTo(ChronoUnit.MINUTES); }
-    public LocalTime getCheckOut() { return checkOut; }
-    public void setCheckOut(LocalTime t) { this.checkOut = t == null ? null : t.truncatedTo(ChronoUnit.MINUTES); }
+    public void setEmployeeId(int employeeId) { this.employeeId = employeeId; }
+    public LocalDateTime getLoginTime() { return loginTime; }
+    public void setLoginTime(LocalDateTime t) { this.loginTime = t.truncatedTo(ChronoUnit.MINUTES); }
+    public LocalDateTime getLogoutTime() { return logoutTime; }
+    public void setLogoutTime(LocalDateTime t) { this.logoutTime = t == null ? null : t.truncatedTo(ChronoUnit.MINUTES); }
+    public int getShiftHours() { return shiftHours; }
+    public void setShiftHours(int shiftHours) { this.shiftHours = shiftHours; }
+    public int getLateMinutes() { return lateMinutes; }
+    public void setLateMinutes(int lateMinutes) { this.lateMinutes = lateMinutes; }
+    public AttendanceStatus getStatus() { return status; }
+    public void setStatus(AttendanceStatus status) { this.status = status; }
 
-    /** @return دقايق الشغل، أو 0 لو لسه مفيش انصراف */
-    public int workedMinutes() {
-        if (checkIn == null || checkOut == null) return 0;
-        return (int) ChronoUnit.MINUTES.between(checkIn, checkOut);
+    /** خروج يدوي بالوقت الفعلي (R04). */
+    public void logout(LocalDateTime now) {
+        if (status != AttendanceStatus.OPEN) throw new IllegalStateException("record already closed");
+        if (now.isBefore(loginTime)) throw new IllegalArgumentException("logout before login");
+        setLogoutTime(now);
+        this.status = AttendanceStatus.CLOSED;
     }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        return id == ((AttendanceRecord) o).id;
+    /** قفل تلقائي لما الساعات تكمل: وقت الخروج = الدخول + ساعات الشيفت (اقتراح T1). */
+    public void closeIfShiftComplete(LocalDateTime now) {
+        if (status != AttendanceStatus.OPEN) return;
+        LocalDateTime end = loginTime.plusHours(shiftHours);
+        if (!now.isBefore(end)) {
+            this.logoutTime = end;
+            this.status = AttendanceStatus.CLOSED;
+        }
     }
 
-    @Override
-    public int hashCode() { return Integer.hashCode(id); }
-
-    @Override
-    public String toString() { return "Attendance#" + id + " emp=" + employeeId + " " + date + " " + checkIn + "-" + checkOut; }
+    /** firstLoginToday = false لو الموظف سجل دخول قبل كده النهارده، فمفيش تأخير. */
+    public int computeLate(LocalTime shiftStart, int grace, boolean firstLoginToday) {
+        long diff = Duration.between(shiftStart, loginTime.toLocalTime()).toMinutes() - grace;
+        this.lateMinutes = (!firstLoginToday || diff < 0) ? 0 : (int) diff;
+        return this.lateMinutes;
+    }
 }

@@ -1,5 +1,6 @@
 package clinic.ds;
-import java.time.LocalDate;
+import java.time.*;
+import clinic.model.*;
 /**
  * Key identifying one doctor's queue on one day (date + doctorId).
  * Used as a key in ClinicMap, so equals and hashCode must agree.
@@ -8,11 +9,11 @@ public class QueueKey {
     private final LocalDate date;   // e.g. "2026-12-08"
     private final int doctorId;
 
-    /**
-     * @param date date string
-     * @param doctorId doctor id
-     */
-    public QueueKey(LocalDate date, int doctorId) {
+
+
+
+    /** Diagram order: (doctorId, date). */
+    public QueueKey(int doctorId, LocalDate date) {
         this.date = date;
         this.doctorId = doctorId;
     }
