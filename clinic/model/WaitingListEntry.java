@@ -12,6 +12,8 @@ public class WaitingListEntry {
     private LocalDateTime registeredAt;   // أساس ترتيب FIFO
     private int entryId;
     private WaitingStatus status = WaitingStatus.WAITING;
+    private int waitingNumber;                 // الترتيب FIFO، يبدأ من 1 كل يوم
+
     public WaitingListEntry(int patientId, int doctorId, LocalDate date, LocalDateTime registeredAt) {
         this.patientId = patientId;
         this.doctorId = doctorId;

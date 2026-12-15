@@ -1,6 +1,6 @@
 package clinic.db;
 
-import java.sql.*;
+import java.sql.SQLException;
 
 public class DatabaseInitializer {
     private final DatabaseManager db;
