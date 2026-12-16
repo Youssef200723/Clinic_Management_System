@@ -7,8 +7,9 @@ import clinic.model.Patient;
 import java.sql.SQLException;
 
 /**
- * SQL بتاع المرضى بس. مفيش بحث هنا: البحث بيحصل في الذاكرة فوق الـ BST.
- * أي فشل في الداتابيز بيتحول لـ RuntimeException برسالة واضحة، والذاكرة بتفضل زي ما هي.
+ * SQL for patients only. There is no search here: searching happens in memory over the BST.
+ * Any database failure is turned into a RuntimeException with a clear message,
+ * and the in-memory data is left untouched.
  */
 public class PatientRepository {
 
@@ -20,17 +21,20 @@ public class PatientRepository {
 
     public PatientRepository(DatabaseManager db) { this.db = db; }
 
-    /** يحفظ مريض جديد، والداتابيز تولد الـ id وبيتحط في المريض. الشخص والمريض بيتحفظوا مع بعض أو ولا واحد. */
+    /**
+     * Saves a new patient. The database generates the id and it is set on the patient.
+     * The person row and the patient row are saved together, or not at all.
+     */
     public void save(Patient patient) {
+        requireNotNull(patient);            // before begin(), so no transaction is left open
         try {
-          
             db.begin();
             try {
                 int id = db.insertPerson(patient.getName(), patient.getPhone());
                 db.execute("INSERT INTO patients(id, age, contact_details, active) VALUES (?, ?, ?, ?)",
                         id, patient.getAge(), patient.getContactDetails(), patient.isActive());
                 db.commit();
-                patient.setId(id);          // بعد النجاح بس
+                patient.setId(id);          // only after the commit succeeded
             } catch (SQLException e) {
                 db.rollback();
                 throw e;
@@ -40,8 +44,9 @@ public class PatientRepository {
         }
     }
 
-    /** يعدل الاسم والتليفون والسن وبيانات التواصل. */
+    /** Updates the name, phone, age and contact details. Fails if the patient does not exist. */
     public void update(Patient patient) {
+        requireNotNull(patient);            // before begin(), so no transaction is left open
         try {
             db.begin();
             try {
@@ -49,37 +54,40 @@ public class PatientRepository {
                         patient.getName(), patient.getPhone(), patient.getId());
                 int b = db.execute("UPDATE patients SET age = ?, contact_details = ? WHERE id = ?",
                         patient.getAge(), patient.getContactDetails(), patient.getId());
-                if (a == 0 || b == 0) throw new SQLException("Patient number " + patient.getId() + "Not available ");
+                if (a == 0 || b == 0) throw new SQLException("Patient " + patient.getId() + " does not exist");
                 db.commit();
             } catch (SQLException e) {
                 db.rollback();
                 throw e;
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Unable to modify the patient: " + e.getMessage(), e);
+            throw new RuntimeException("Unable to update the patient: " + e.getMessage(), e);
         }
     }
 
-    /** يعطل المريض (active = 0). مبيمسحش حاجة، والحجوزات والفلوس شغل الـ Service. */
+    /**
+     * Deactivates the patient (active = 0). Nothing is deleted.
+     * Cancelling bookings and refunds is the Service's job.
+     */
     public void deactivate(int patientId) {
         try {
             if (db.execute("UPDATE patients SET active = 0 WHERE id = ?", patientId) == 0)
-                throw new SQLException("Patient number " + patientId + " Not available");
+                throw new SQLException("Patient " + patientId + " does not exist");
         } catch (SQLException e) {
-            throw new RuntimeException("Unable to disable the patient: " + e.getMessage(), e);
+            throw new RuntimeException("Unable to deactivate the patient: " + e.getMessage(), e);
         }
     }
 
-    /** كل المرضى (المعطلين كمان، عشان التقارير). الـ Service تملا بيهم الـ BST عند التشغيل. */
+    /** All patients, inactive ones included (for reports). The Service fills the BST with them at startup. */
     public DynamicArray<Patient> loadAll() {
         try {
             return db.query(SELECT + " ORDER BY p.id", PatientRepository::map);
         } catch (SQLException e) {
-            throw new RuntimeException("Unable to load patients: " + e.getMessage(), e);
+            throw new RuntimeException("Unable to load the patients: " + e.getMessage(), e);
         }
     }
 
-    /** مريض واحد، أو null لو مش موجود. */
+    /** One patient, or null if there is no such id. */
     public Patient findById(int id) {
         try {
             DynamicArray<Patient> r = db.query(SELECT + " WHERE p.id = ?", PatientRepository::map, id);
@@ -89,11 +97,15 @@ public class PatientRepository {
         }
     }
 
+    private static void requireNotNull(Patient patient) {
+        if (patient == null) throw new IllegalArgumentException("patient must not be null");
+    }
+
     private static Patient map(java.sql.ResultSet r) throws SQLException {
-        Patient patient = new Patient(r.getString("name"), r.getString("phone"),
+        Patient p = new Patient(r.getString("name"), r.getString("phone"),
                 r.getInt("age"), r.getString("contact_details"));
-        patient.setId(r.getInt("id"));
-        patient.setActive(r.getInt("active") == 1);
-        return patient;
+        p.setId(r.getInt("id"));
+        p.setActive(r.getInt("active") == 1);
+        return p;
     }
 }
